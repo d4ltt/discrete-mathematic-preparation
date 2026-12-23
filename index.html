@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discrete Math Session Simulator — Варианты по базе</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .math-text {
+      font-family: 'Inter', system-ui, sans-serif;
+      letter-spacing: -0.01em;
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .modal-backdrop {
+      backdrop-filter: blur(4px);
+    }
+    /* Красивое отображение матриц в вопросах и ответах */
+    .matrix-box {
+      display: inline-grid;
+      gap: 0.15rem 0.65rem;
+      padding: 0.2rem 0.55rem;
+      border-left: 2px solid currentColor;
+      border-right: 2px solid currentColor;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+      line-height: 1.25;
+      vertical-align: middle;
+      margin: 0 0.2rem;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Верхняя шапка -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button id="logo-home" type="button" class="flex items-center gap-2.5 min-w-0 text-left group">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0 group-hover:bg-indigo-700 transition">
+          ∀
+        </div>
+        <div class="truncate">
+          <h1 class="font-bold text-sm sm:text-base leading-tight truncate">Discrete Math Simulator</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Варианты по базе • Порог: 60 / 100</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Таймер (показывается во время теста) -->
+        <div id="header-timer" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-sm font-semibold border border-slate-200 dark:border-slate-700">
+          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+          </svg>
+          <span id="timer-display">45:00</span>
+        </div>
+
+        <!-- Переключатель темы -->
+        <button id="theme-toggle" type="button" aria-label="Переключить тему" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition border border-slate-200 dark:border-slate-700">
+          <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/>
+          </svg>
+          <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основной контент -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ЭКРАН 1: ГЛАВНАЯ -->
+    <section id="screen-start" class="fade-in space-y-6">
+      <!-- Приветствие + выбор режима -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="space-y-2 max-w-2xl">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800">
+              Реальная база • q/1–q/9 + бонусный блок «Графы»
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Discrete Math Session Simulator</h2>
+            <p class="text-slate-600 dark:text-slate-400 text-sm sm:text-base leading-relaxed">
+              Выбирай один из 5 готовых вариантов по 30 вопросов, генерируй случайный билет или отрабатывай отдельную категорию. Прогресс и лучшие баллы сохраняются автоматически.
+            </p>
+          </div>
+          <!-- Общая статистика -->
+          <div class="flex items-center gap-4 shrink-0 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl px-5 py-4">
+            <div class="text-center">
+              <div id="stat-passed-variants" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">0/5</div>
+              <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Сдано</div>
+            </div>
+            <div class="w-px h-10 bg-slate-200 dark:bg-slate-700"></div>
+            <div class="text-center">
+              <div id="stat-total-attempts" class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">0</div>
+              <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Попыток</div>
+            </div>
+            <div class="w-px h-10 bg-slate-200 dark:bg-slate-700"></div>
+            <div class="text-center">
+              <div id="stat-avg-score" class="text-2xl font-extrabold text-slate-800 dark:text-slate-100">—</div>
+              <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Средний балл</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Выбор режима работы -->
+        <div class="mt-7 pt-6 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Режим прохождения</h3>
+            <button id="btn-reset-stats" type="button" class="text-xs font-medium text-slate-400 hover:text-rose-500 transition">Сбросить статистику</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <button type="button" data-mode="training" class="mode-card text-left p-4 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">Тренировка</span>
+                <span class="mode-badge px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-600 text-white">Активно</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Мгновенная проверка, подсветка ответа и подробное объяснение на русском.</p>
+            </button>
+            <button type="button" data-mode="exam" class="mode-card text-left p-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-300 dark:hover:border-indigo-700 transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">Экзамен (45 мин)</span>
+                <span class="mode-badge hidden px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-600 text-white">Активно</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Таймер на 45 минут, ответы и баллы показываются только после завершения.</p>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Готовые варианты 1–5 + Рандом 30 -->
+      <div class="space-y-3">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">Варианты по 30 вопросов (q/1–q/9)</h3>
+        <div id="variants-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Генерируется JS -->
+        </div>
+      </div>
+
+      <!-- Тренировка по категориям -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Тренировка по отдельной категории</h3>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Включая бонусный блок «Графы»</span>
+        </div>
+        <div id="categories-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- Генерируется JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 2: ТЕСТ -->
+    <section id="screen-quiz" class="hidden fade-in space-y-5">
+      <!-- Шапка теста -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span id="quiz-title-label" class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">Вариант 1</span>
+            <span class="text-slate-300 dark:text-slate-700">•</span>
+            <span id="quiz-progress-label" class="font-semibold text-sm text-slate-600 dark:text-slate-300">Вопрос 1 из 30</span>
+            <span id="quiz-mode-pill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Тренировка</span>
+          </div>
+          <span id="quiz-cat-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+            q/1 — Логика
+          </span>
+        </div>
+        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="quiz-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 3%"></div>
+        </div>
+      </div>
+
+      <!-- Карточка вопроса -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div id="question-text" class="math-text text-base sm:text-xl font-semibold text-slate-900 dark:text-slate-100 leading-relaxed mb-6">
+          <!-- Текст вопроса -->
+        </div>
+
+        <!-- Варианты ответа (или поле ввода для q/9) -->
+        <div id="options-container" class="space-y-3"></div>
+
+        <!-- Объяснение -->
+        <div id="explanation-box" class="hidden mt-6 p-4 sm:p-5 rounded-xl border">
+          <div class="flex items-start gap-3">
+            <div id="explanation-icon" class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 font-bold text-sm"></div>
+            <div class="space-y-1">
+              <div id="explanation-title" class="font-bold text-sm sm:text-base"></div>
+              <p id="explanation-text" class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Навигация -->
+        <div class="mt-8 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <button id="btn-prev" type="button" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition disabled:opacity-40 disabled:pointer-events-none">
+            ← Назад
+          </button>
+
+          <button id="btn-finish-early" type="button" class="px-4 py-2.5 rounded-xl border border-rose-200 dark:border-rose-900/70 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-semibold text-sm transition">
+            Завершить тест
+          </button>
+
+          <button id="btn-next" type="button" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm">
+            Далее →
+          </button>
+        </div>
+      </div>
+
+      <!-- Сетка навигации -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Навигация по вопросам</h3>
+          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>Текущий</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400 dark:bg-slate-500"></span>Отвечен</span>
+            <span class="inline-flex items-center gap-1.5 training-legend"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Верно</span>
+            <span class="inline-flex items-center gap-1.5 training-legend"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Ошибка</span>
+          </div>
+        </div>
+        <div id="question-grid" class="grid grid-cols-6 sm:grid-cols-10 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 3: РЕЗУЛЬТАТЫ -->
+    <section id="screen-results" class="hidden fade-in space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm text-center">
+        <div id="result-status-badge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold mb-4"></div>
+        <div class="flex items-baseline justify-center gap-1.5 mb-1">
+          <span id="result-score" class="text-5xl sm:text-6xl font-extrabold tracking-tight">0</span>
+          <span class="text-2xl font-bold text-slate-400">/ 100</span>
+        </div>
+        <p id="result-summary-text" class="text-slate-600 dark:text-slate-400 text-base font-medium mb-6"></p>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button id="btn-scroll-review" type="button" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-sm transition">
+            Разобрать ошибки
+          </button>
+          <button id="btn-retry-current" type="button" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
+            Пройти этот вариант снова
+          </button>
+          <button id="btn-next-variant" type="button" class="hidden px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition">
+            Перейти к следующему варианту →
+          </button>
+          <button id="btn-back-to-start" type="button" class="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-sm transition">
+            На главную
+          </button>
+        </div>
+      </div>
+
+      <!-- Разбивка по категориям -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <h3 class="text-base font-bold mb-4">Точность по категориям</h3>
+        <div id="results-categories" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+
+      <!-- Разбор вопросов -->
+      <div id="review-section" class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <h3 class="text-base font-bold">Разбор вопросов</h3>
+          <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-semibold">
+            <button type="button" data-filter="errors" class="review-filter-btn px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition">
+              Только ошибки (<span id="filter-errors-count">0</span>)
+            </button>
+            <button type="button" data-filter="all" class="review-filter-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 transition">
+              Все вопросы
+            </button>
+          </div>
+        </div>
+        <div id="results-review-list" class="space-y-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Модальное окно подтверждения -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 max-w-sm w-full border border-slate-200 dark:border-slate-800 shadow-xl fade-in">
+      <h3 class="text-lg font-bold mb-2">Подтверждение</h3>
+      <p id="confirm-modal-text" class="text-sm text-slate-600 dark:text-slate-400 mb-6"></p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button id="modal-cancel" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition">
+          Отмена
+        </button>
+        <button id="modal-confirm" type="button" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">
+          Подтвердить
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="py-5 text-center text-xs text-slate-400 dark:text-slate-600">
+    Discrete Math Session Simulator • Все данные сохраняются локально в браузере
+  </footer>
+
+  <script>
+    // Вспомогательная функция для красивых матриц в HTML
+    function mat(rows) {
+      const cols = rows[0].length;
+      const cells = rows.flat().map(v => `<span class="text-center">${v}</span>`).join('');
+      return `<span class="matrix-box" style="grid-template-columns: repeat(${cols}, auto)">${cells}</span>`;
+    }
+
+    // Распределение вопросов в полном варианте (30 вопросов)
+    const EXAM_DISTRIBUTION = [
+      { cat: 'q/1', count: 4 },
+      { cat: 'q/2', count: 3 },
+      { cat: 'q/3', count: 4 },
+      { cat: 'q/4', count: 5 },
+      { cat: 'q/5', count: 4 },
+      { cat: 'q/6', count: 4 },
+      { cat: 'q/7', count: 4 },
+      { cat: 'q/8', count: 1 },
+      { cat: 'q/9', count: 1 },
+    ];
+
+    const CATEGORY_META = [
+      { cat: 'q/1', name: 'Логика высказываний', short: 'Логика', count: 4 },
+      { cat: 'q/2', name: 'Кванторы и предикаты', short: 'Кванторы', count: 3 },
+      { cat: 'q/3', name: 'Множества', short: 'Множества', count: 4 },
+      { cat: 'q/4', name: 'Функции, пол и потолок', short: 'Функции', count: 5 },
+      { cat: 'q/5', name: 'Комбинаторика', short: 'Комбинаторика', count: 4 },
+      { cat: 'q/6', name: 'Шифры и теория чисел', short: 'Числа/шифры', count: 4 },
+      { cat: 'q/7', name: 'Отношения и posets', short: 'Отношения', count: 4 },
+      { cat: 'q/8', name: 'True / False', short: 'True/False', count: 1 },
+      { cat: 'q/9', name: 'Короткий ответ (число)', short: 'Числовой', count: 1 },
+      { cat: 'graphs', name: 'Бонус: Графы', short: 'Графы', count: 0, bonus: true },
+    ];
+
+    // Полный банк вопросов из баз
+    const QUESTION_BANK = {
+      'q/1': [
+        { q: "Let p be a proposition. The statement 'It is not the case that p' is denoted by:", options: ["¬p", "p", "p → ¬p", "p ∧ ¬p", "¬p ∨ p"], a: 0, exp: "Отрицание высказывания p обозначается ¬p." },
+        { q: "The proposition that is true when both p and q are true and is false otherwise is denoted by:", options: ["p ∧ q", "p ∨ q", "p → q", "p ↔ q", "p ⊕ q"], a: 0, exp: "Конъюнкция (И, AND) истинна только если оба высказывания истинны: p ∧ q." },
+        { q: "The proposition that is false when p and q are both false and is true otherwise is denoted by:", options: ["p ∨ q", "p ∧ q", "p → q", "p ↔ q", "p ⊕ q"], a: 0, exp: "Дизъюнкция (ИЛИ, OR) ложна только если оба ложны: p ∨ q." },
+        { q: "The proposition that is true when exactly one of p and q is true and is false otherwise is denoted by:", options: ["p ⊕ q", "p ∨ q", "p → q", "p ↔ q", "p ∧ q"], a: 0, exp: "Исключающее ИЛИ (XOR) истинно, когда ровно одно из высказываний истинно: p ⊕ q." },
+        { q: "The proposition that is false when p is true and q is false and is true otherwise is denoted by:", options: ["p → q", "p ∨ q", "p ∧ q", "p ↔ q", "p ⊕ q"], a: 0, exp: "Импликация p → q ложна только в одном случае: T → F." },
+        { q: "The proposition that is true when p and q have the same truth values and is false otherwise is denoted by:", options: ["p ↔ q", "p ∨ q", "p → q", "p ∧ q", "p ⊕ q"], a: 0, exp: "Эквивалентность p ↔ q истинна при одинаковых значениях (T↔T, F↔F)." },
+        { q: "Which of the following sentences is a proposition?", options: ["3 + 2 = 6", "Can you help me?", "Take this pencil.", "x + 2 = 6", "Why should you study discrete mathematics?"], a: 0, exp: "Высказывание имеет точное значение (True или False). 3 + 2 = 6 — это ложное высказывание. Вопросы, команды и выражения с переменной x высказываниями не являются." },
+        { q: "Find the converse of p → ¬q.", options: ["¬q → p", "q → ¬p", "q → p", "¬q → ¬p", "p → q"], a: 0, exp: "Обратное (converse) для A → B — это B → A. Меняем местами: ¬q → p." },
+        { q: "Find the contrapositive of ¬p → q.", options: ["¬q → p", "q → ¬p", "p → ¬q", "¬q → ¬p", "p → q"], a: 0, exp: "Контрапозиция (contrapositive): меняем местами и ставим отрицания: ¬q → ¬(¬p) = ¬q → p." },
+        { q: "Find the bitwise OR of the bit strings 1011 0010 and 0110 0110.", options: ["1111 0110", "0010 0011", "0011 0011", "1010 1001", "0111 1100"], a: 0, exp: "OR даёт 1, если хотя бы один бит равен 1: 1011 0010 | 0110 0110 = 1111 0110." },
+        { q: "Find the bitwise AND of the bit strings 1010 1010 and 1001 1001.", options: ["1000 1000", "1011 1011", "0011 0011", "1100 1100", "0101 0101"], a: 0, exp: "AND даёт 1, только если оба бита равны 1: 1010 1010 & 1001 1001 = 1000 1000." },
+        { q: "Find the bitwise XOR of the bit strings 0111 0101 and 1101 0101.", options: ["1010 0000", "1111 0111", "0101 0100", "0110 1010", "1101 0101"], a: 0, exp: "XOR даёт 1, если биты разные: 0111 0101 ^ 1101 0101 = 1010 0000." },
+        { q: "Let p='get A on final', q='do every exercise', r='get A in class'. Write: 'Getting an A on the final and doing every exercise is sufficient for getting an A in this class'.", options: ["(p ∧ q) → r", "r → (p ∧ q)", "(p ∨ q) → r", "(p ∧ q) ↔ r", "¬r → (¬p ∧ ¬q)"], a: 0, exp: "Достаточное условие (sufficient) стоит слева от стрелки: (p ∧ q) → r." },
+        { q: "Let p='get A on final', q='get A in class'. Write: 'To get an A in this class, it is necessary for you to get an A on the final'.", options: ["q → p", "p → q", "q ↔ p", "p ⊕ q", "¬p → ¬q"], a: 0, exp: "Необходимое условие (necessary) стоит справа от стрелки: q → p." },
+        { q: "Find the implication that is false.", options: ["If 2 + 3 = 5, then pigs can fly.", "If 2 + 3 = 6, then God exists.", "If 2 + 3 = 4, then 3 + 3 = 5.", "If pigs can fly, then 1 + 3 = 5.", "If 2 + 3 = 5, then 1 + 3 = 4."], a: 0, exp: "Импликация ложна только при T → F. Здесь 2+3=5 (True), а 'свиньи умеют летать' (False)." },
+        { q: "Let p='It is below freezing', q='It is snowing'. Express (p ∨ q) ∧ (p → ¬q) in English.", options: ["It is either below freezing or it is snowing, but it is not snowing if it is below freezing.", "It is below freezing or snowing, but it is not snowing only if it is below freezing.", "It is below freezing but not snowing.", "If it is below freezing, then it is not snowing.", "It is below freezing and snowing."], a: 0, exp: "p ∨ q — ниже нуля или идёт снег; p → ¬q — если ниже нуля, то снег не идёт." },
+        { q: "Let p='You miss the final', q='You pass the course'. Express ¬p ↔ q in English.", options: ["If you don't miss the final examination then you pass the course, and conversely.", "That you don't miss the final is necessary for passing the course.", "Missing the final is sufficient for passing the course.", "You don't miss the final or you pass the course.", "If you don't pass the course, you miss the final."], a: 0, exp: "Двойная стрелка ↔ означает 'тогда и только тогда' / 'and conversely'." },
+        { q: "A compound proposition is a tautology if:", options: ["it is always true, no matter what the truth values of the propositions that occur in it.", "it is always false, no matter what the truth values.", "it is always true whenever each proposition is true.", "it is only false when each proposition is false.", "it is always true whenever all propositions have the same truth value."], a: 0, exp: "Тавтология — формула, которая истинна при всех возможных значениях переменных." },
+        { q: "Find the proposition that is a tautology.", options: ["¬(p ∨ q) ↔ (¬p ∧ ¬q)", "(p → q) ↔ (¬q ∨ p)", "¬(p ∨ q) ↔ (p ∨ q)", "(p → q) ↔ (¬q → p)", "(¬p ∨ ¬q) ↔ (q → p)"], a: 0, exp: "По закону Де Моргана ¬(p ∨ q) ≡ ¬p ∧ ¬q, поэтому их эквивалентность — всегда True (тавтология)." },
+        { q: "Which of the following logical equivalences is a distributive law?", options: ["p ∧ (q ∨ r) ⇔ (p ∧ q) ∨ (p ∧ r)", "p ∨ (q ∨ r) ⇔ (p ∨ q) ∨ r", "p ∨ q ⇔ q ∨ p", "p ∧ (q ∧ r) ⇔ p ∧ (q ∧ r)", "p ∧ q ⇔ q ∧ p"], a: 0, exp: "Дистрибутивный (распределительный) закон раскрывает скобки с разными связками ∧ и ∨." },
+        { q: "Find the proposition that is logically equivalent to ¬p ∨ ¬q.", options: ["¬(p ∧ q)", "¬(p ∨ q)", "(p → q) ∨ (q → p)", "¬(p ⊕ q)", "¬p → q"], a: 0, exp: "По закону Де Моргана ¬(p ∧ q) ≡ ¬p ∨ ¬q." },
+        { q: "Which implication is logically equivalent to the implication ¬r → s?", options: ["¬s → r", "¬s → ¬r", "r → ¬s", "s ∧ r", "s → ¬r"], a: 0, exp: "Импликация равносильна своей контрапозиции: меняем местами и отрицаем → ¬s → r." },
+        { q: "A proposition is a contingency if:", options: ["it is neither a tautology nor a contradiction.", "it is both a tautology and a contradiction.", "it is not a contradiction.", "it is not a tautology.", "it is not logically equivalent to any tautology."], a: 0, exp: "Выполнимая нейтральная формула (contingency) может быть и T, и F — ни тавтология, ни противоречие." },
+        { q: "Find a proposition true when p and q are false and r is true, but false otherwise.", options: ["¬p ∧ ¬q ∧ r", "p ∨ q ∨ r", "(¬p ∧ ¬q) ∨ r", "(p ∧ q) ∨ ¬r", "(p ↔ q) ∧ r"], a: 0, exp: "Для единственного случая True берём ∧: чтобы ¬p, ¬q и r все были True при p=F, q=F, r=T." },
+        { q: "Find a proposition false when p is false and q and r are true, but true otherwise.", options: ["p ∨ ¬q ∨ ¬r", "¬p ∧ q ∧ r", "p ∧ ¬q ∧ ¬r", "p → ¬(q ∧ r)", "¬p ∨ q ∨ r"], a: 0, exp: "Для единственного случая False берём ∨: каждая часть должна быть False → p ∨ ¬q ∨ ¬r." },
+        { q: "Find a proposition true when p and q are true and r is false, but false otherwise.", options: ["p ∧ q ∧ ¬r", "(p ∨ ¬r) ∧ (q ∨ ¬r)", "(p ∨ q) ∧ ¬r", "r → ¬(p ∧ q)", "(p ∧ q) → r"], a: 0, exp: "Берём ∧: p и q оставляем как есть, а для r ставим ¬ → p ∧ q ∧ ¬r." },
+      ],
+      'q/2': [
+        { q: "Let P(x) be 'x spends less than three hours every weekday in class'. Express '∃x ¬P(x)' in English.", options: ["There is a student who spends no less than three hours every weekday in class.", "Every student doesn't spend more than three hours every weekday in class.", "There is a student who doesn't spend more than three hours every weekday in class.", "There is a student who spends less than two hours every weekday in class.", "Every student spends no more than six hours every weekday in class."], a: 0, exp: "∃x — 'there is a student'. Отрицание от 'less than 3' (< 3) это 'no less than 3' (≥ 3)." },
+        { q: "Let P(x)='x can speak Kazakh', Q(x)='x knows Delphi'. Express: 'There is a student who can speak Kazakh but doesn't know Delphi'.", options: ["∃x (P(x) ∧ ¬Q(x))", "∃x (P(x) ∨ ¬Q(x))", "∀x (P(x) → ¬Q(x))", "∃x (Q(x) → P(x))", "∀x (¬P(x) ∨ Q(x))"], a: 0, exp: "Слова 'there is' дают ∃x, 'but' переводится как ∧ (И): ∃x (P(x) ∧ ¬Q(x))." },
+        { q: "Let S(x, y) be '4x + 3y = 3x − y' on the set of integers Z. Which statement is true?", options: ["∀y ∃x S(x, y)", "∀x ∀y ¬S(x, y)", "∀x ∃y S(x, y)", "∃x ∀y S(x, y)", "∃y ∀x S(x, y)"], a: 0, exp: "Упрощаем: x = −4y. Для любого целого y всегда найдётся целое x = −4y." },
+        { q: "Rewrite ¬∃y ∀x P(x, y) so that negations appear only within predicates.", options: ["∀y ∃x ¬P(x, y)", "∀y ∀x P(x, y)", "∃y ∀x ¬P(x, y)", "∃x ∀y ¬P(x, y)", "∀x ∃y P(x, y)"], a: 0, exp: "¬∃y → ∀y, ¬∀x → ∃x, P → ¬P. Получаем ∀y ∃x ¬P(x, y)." },
+        { q: "Rewrite ¬∀y (P(y) ∨ ∃x ¬S(x, y)) with negations only within predicates.", options: ["∃y (¬P(y) ∧ ∀x S(x, y))", "∃y (¬P(y) ∨ ∃x ¬S(x, y))", "∀y (¬P(y) ∧ ∀x S(x, y))", "∀x (S(x, y) ∧ ∃y ¬P(y))", "∃y (P(y) ∧ ∀x ¬S(x, y))"], a: 0, exp: "∀y → ∃y, P → ¬P, ∨ → ∧, ∃x → ∀x, ¬S → S." },
+        { q: "Rewrite ¬∃y (∀x P(x, y) ∧ ∃x R(x, y)) with negations only within predicates.", options: ["∀y (∃x ¬P(x, y) ∨ ∀x ¬R(x, y))", "∀y (∃x ¬P(x, y) ∧ ∀x R(x, y))", "∃x (∀y ¬P(x, y) ∨ ∀y ¬R(x, y))", "∃y (∃x ¬P(x, y) ∨ ∀x R(x, y))", "∃y (∀x ¬P(x, y) ∨ ∀x ¬R(x, y))"], a: 0, exp: "¬∃y → ∀y, ∀x → ∃x, P → ¬P, ∧ → ∨, ∃x → ∀x, R → ¬R." },
+        { q: "Rewrite ¬∀y (∃x ∀z ¬P(x, y, z) ∧ ∀x ∃z ¬S(x, y, z)) with negations only within predicates.", options: ["∃y (∀x ∃z P(x, y, z) ∨ ∃x ∀z S(x, y, z))", "∃y (∀x ∃z ¬P(x, y, z) ∧ ∃x ∀z ¬S(x, y, z))", "∀y (∀x ∃z P(x, y, z) ∧ ∃x ∀z S(x, y, z))", "∀x (∃y ∃z ¬P(x, y, z) ∨ ∃y ∀z S(x, y, z))", "∃x ∀z (∃y ¬P(x, y, z) ∨ ∃y S(x, y, z))"], a: 0, exp: "Переворачиваем каждый квантор (∀↔∃), связку ∧→∨ и снимаем двойные отрицания с P и S." },
+        { q: "Which statement is true if the universe of discourse is all integers Z?", options: ["∀n ∃m (n² + 1 < m − 1)", "∀n (n² ≥ 1)", "∃n (n² = 8)", "∃n ∀m (n < m³)", "∀n ∀m (n > m ∨ n² ≤ m²)"], a: 0, exp: "Для любого целого n можно выбрать m = n² + 3, и неравенство будет верным." },
+        { q: "Which statement is true if the universe of discourse is all real numbers R?", options: ["∃x (x² = 8)", "∀x ∃y (x = y²)", "∃x ∀y (x·y = 4)", "∀x ∃y (x + y ≠ y + x)", "∃y ∀x (x³ = y)"], a: 0, exp: "Среди вещественных чисел есть x = √8, квадрат которого равен 8." },
+        { q: "When is the statement ∀y ∃x P(x, y) false?", options: ["There is a y such that P(x, y) is false for every x.", "For every y there is an x for which P(x, y) is true.", "There is an x such that P(x, y) is false for every y.", "There is a pair x, y for which P(x, y) is false.", "For every y there is an x for which P(x, y) is false."], a: 0, exp: "¬(∀y ∃x P(x, y)) ≡ ∃y ∀x ¬P(x, y): существует y, для которого P(x, y) ложно при любом x." },
+      ],
+      'q/3': [
+        { q: "Find the power set of {1, 2}.", options: ["{∅, {1}, {2}, {1, 2}}", "{∅, {1, 2}}", "{{0}, {1}, {1, 2}}", "{{0}, {1}}", "{∅, {2}}"], a: 0, exp: "Все 2² = 4 подмножества множества {1, 2}, включая пустое ∅ и само множество." },
+        { q: "Find the power set of {0, 1}.", options: ["{∅, {0}, {1}, {0, 1}}", "{∅, {0, 1}}", "{{0}, {1}, {0, 1}}", "{{0}, {1}}", "{∅, {1}}"], a: 0, exp: "Булеан состоит из 2² = 4 подмножеств: ∅, {0}, {1}, {0, 1}." },
+        { q: "List the members of {x | x is a negative integer greater than −8}.", options: ["{−7, −6, −5, −4, −3, −2, −1}", "{−8, −7, −6, −5, −4, −3, −2, −1}", "{−9, −10, −11, ...}", "{0, 1, 2, 3, 4, 5, 6, 7}", "{9, 10, 11, 12, ...}"], a: 0, exp: "Строго больше −8 и отрицательные — это числа от −7 до −1." },
+        { q: "List the members of {x | x is an integer such that x² = 5}.", options: ["∅", "{−√5; √5}", "{25}", "{−2, −1, 0, 1, 2}", "{−5; 5}"], a: 0, exp: "Целого числа, квадрат которого равен 5, не существует. Ответ — пустое множество ∅." },
+        { q: "Let A={1,2,3,4,5}, B={2,4,6,8}, C={2,4}. Which statement is true?", options: ["A ∩ B ⊆ C", "A − C ⊆ B", "A ⊆ B ∪ C", "B − C ⊆ A", "B ⊆ A ∩ C"], a: 0, exp: "A ∩ B = {2, 4}, что является подмножеством C = {2, 4}." },
+        { q: "Let A={a,b,c,d,e,f}, B={b,d,f,g,h,s}, C={m,n,o,p,r,d,f}. Find (A ∩ C) ∪ B.", options: ["{b, d, f, g, h, s}", "{b, m, n, o, p, r, d, f}", "{a, b, c, d, e, f}", "{m, n, o, p, r, d, f}", "{b, d, e, f, g, h, r}"], a: 0, exp: "A ∩ C = {d, f}. Объединяем с B: {d, f} ∪ {b, d, f, g, h, s} = {b, d, f, g, h, s}." },
+        { q: "Let B={y, z} and C={b, c}. Find C × B × C.", options: ["{(b,y,b),(b,y,c),(b,z,b),(b,z,c),(c,y,b),(c,y,c),(c,z,b),(c,z,c)}", "{(b,y),(b,z),(c,y),(c,z)}", "{(b,y,c),(c,y,b),(b,z,c),(c,z,b)}", "{(y,b,b),(y,c,c),(z,b,b),(z,c,c)}", "{(b,b,y),(c,c,z)}"], a: 0, exp: "Размер 2 × 2 × 2 = 8 упорядоченных троек с элементами строго в порядке C, B, C." },
+        { q: "Let U={0,1,2,3,4,5,6,7,8,9}, A={0,1,3,4,7,8}, B={0,2,4,6,7,8,9}. Find A ∪ B.", options: ["{0, 1, 2, 3, 4, 6, 7, 8, 9}", "{5}", "∅", "{0, 4, 7, 8}", "{1, 2, 3, 5, 6, 9}"], a: 0, exp: "Объединяем все элементы из A и B (не хватает только 5)." },
+        { q: "Let U={0..9}, A={0,1,3,4,7,8}, B={0,2,4,6,7,8,9}. Find B − A.", options: ["{2, 6, 9}", "{0, 1, 3, 4, 5, 7, 8}", "{1, 3}", "{5}", "∅"], a: 0, exp: "Элементы, которые есть в B, но отсутствуют в A: 2, 6 и 9." },
+        { q: "Let U={0..9}, A={0,1,3,4,7,8}, B={0,2,4,6,7,8,9}. Find Ā ∩ B̄.", options: ["{5}", "∅", "{0, 1, 2, 3, 4, 6, 7, 8, 9}", "{0, 4, 7, 8}", "{1, 2, 3, 5, 6, 9}"], a: 0, exp: "По закону Де Моргана Ā ∩ B̄ = дополнение (A ∪ B). В U есть только один отсутствующий элемент — {5}." },
+        { q: "Let U={1,2,3,4,5,6,7,8}, A={1,3,4,5,8}. Find the complement of A.", options: ["{2, 6, 7}", "{1, 3, 6}", "{4, 5, 8}", "{6}", "{1, 2, 3, 4, 5, 7, 8}"], a: 0, exp: "Убираем из U элементы множества A → остаётся {2, 6, 7}." },
+        { q: "Let U={1,2,3,4,5,6,7,8}, B={2,4,5,7,8}. Find the complement of B.", options: ["{1, 3, 6}", "{2, 6, 7}", "{4, 5, 8}", "{6}", "{1, 2, 3, 4, 5, 7, 8}"], a: 0, exp: "Убираем из U элементы B → остаётся {1, 3, 6}." },
+        { q: "Let Aᵢ = {3, 4, 5, ..., i+2} for i=1,2,3,... Find ⋃ᵢ₌₁⁵ Aᵢ.", options: ["{3, 4, 5, 6, 7}", "{3}", "{5, 6, 7}", "{1, 2, 3, 4, 5}", "{3, 4, 5}"], a: 0, exp: "При i=5 множество A₅ = {3, 4, 5, 6, 7}, оно включает все предыдущие." },
+        { q: "Let Aᵢ = {i+3, i+4, i+5, ...} for i=1,2,3,... Find ⋂ᵢ₌₁⁴ Aᵢ.", options: ["{7, 8, 9, ...}", "{4, 5, 6, ...}", "{1, 2, 3, ...}", "{4, 5, 6, 7}", "{1, 2, 3, 4}"], a: 0, exp: "Самый большой старт при i=4: 4+3=7, значит пересечение {7, 8, 9, ...}." },
+        { q: "Let S = {a, {a}}. Which of the following is NOT an element of P(S)?", options: ["{∅, {a}}", "∅", "{a}", "{a, {a}}", "{{a}}"], a: 0, exp: "Пустое множество ∅ не является элементом S, поэтому {∅, {a}} не может быть подмножеством S." },
+        { q: "Let S = {1}. Which of the following is an element of P(P(S))?", options: ["{∅, {1}}", "{∅, 1}", "{1}", "{{0}, 1}", "{1, {1}}"], a: 0, exp: "P(S) = {∅, {1}}. Значит P(S) целиком является элементом P(P(S))." },
+        { q: "A set A is a proper subset of a set B if:", options: ["every element of A is also an element of B and A ≠ B.", "every element of A is also an element of B.", "there is an element of B not in A.", "there is an element of A also in B.", "B − A ≠ ∅ and A ∩ B ≠ ∅."], a: 0, exp: "Собственное подмножество требует двух условий: A ⊆ B и A ≠ B." },
+        { q: "Let f be a function from A to B. Then the codomain of f is:", options: ["the set B", "the set A", "{b ∈ B | ∃a ∈ A, f(a) = b}", "{a ∈ A | ∃b ∈ B, f(a) = b}", "{b ∈ B | no a ∈ A with f(a) = b}"], a: 0, exp: "Кодомен функции f: A → B — это целевое множество B." },
+        { q: "Let f(a)=3, f(b)=2, f(c)=4, f(d)=0, f(e)=5, f(g)=1, f(h)=3. Find the image of S = {c, d, e, g}.", options: ["{0, 1, 4, 5}", "{4, 0, 3, 1}", "{0, 1, 2, 3, 4, 5}", "{4, 0, 5, 1, 3}", "{1, 2, 3, 4}"], a: 0, exp: "f(c)=4, f(d)=0, f(e)=5, f(g)=1 → множество значений {0, 1, 4, 5}." },
+        { q: "What is the Cartesian product of A = {a, b} and B = {1, 2}?", options: ["{(a,1), (b,1), (a,2), (b,2)}", "{(1,a), (1,b), (2,a), (b,b)}", "{(1,1), (2,2), (a,a), (b,b)}", "{(1,a), (a,a), (1,b), (b,b)}", "{(1,1), (a,a), (2,a), (1,b)}"], a: 0, exp: "Первый элемент всегда из A, второй — из B." },
+      ],
+      'q/4': [
+        { q: "A function f: A → B is said to be injective (one-to-one):", options: ["iff f(x) = f(y) implies x = y for all x, y in the domain.", "iff for every b ∈ B there is a ∈ A with f(a) = b.", "if f(x) < f(y) whenever x < y.", "if f(x) > f(y) whenever x < y.", "iff for every a ∈ A there is b ∈ B with f(a) = b."], a: 0, exp: "Инъекция: разным входам соответствуют разные выходы (из f(x)=f(y) следует x=y)." },
+        { q: "A function f: A → B is said to be surjective (onto):", options: ["iff for every b ∈ B there is a ∈ A with f(a) = b.", "iff f(x) = f(y) implies x = y.", "if f(x) < f(y) whenever x < y.", "if f(x) > f(y) whenever x < y.", "iff for every a ∈ A there is b ∈ B with f(a) = b."], a: 0, exp: "Сюръекция: каждый элемент кодомена B имеет хотя бы один прообраз в A." },
+        { q: "The function f is a bijection (one-to-one correspondence) if:", options: ["it is both one-to-one and onto.", "it is either one-to-one or onto.", "it is one-to-one but not onto.", "it is onto but not one-to-one.", "the codomain and range coincide."], a: 0, exp: "Биекция = инъекция (one-to-one) + сюръекция (onto)." },
+        { q: "Let f(x) = 3x − 4 and g(x) = 4x − 3 from Z to Z. Find (g ∘ f)(x).", options: ["12x − 19", "12x − 13", "7x − 7", "7x − 12", "x + 1"], a: 0, exp: "g(f(x)) = 4(3x − 4) − 3 = 12x − 16 − 3 = 12x − 19." },
+        { q: "Find ⌈1.01⌉.", options: ["2", "1", "1.01", "0", "1.02"], a: 0, exp: "Потолок (ceiling) округляет вверх до ближайшего целого: ⌈1.01⌉ = 2." },
+        { q: "Find ⌊−2.34⌋.", options: ["−3", "−2", "−2.34", "0", "−1"], a: 0, exp: "Пол (floor) округляет вниз (влево по числовой прямой): ⌊−2.34⌋ = −3." },
+        { q: "Find ⌈⌊1/3⌋ + ⌈1/3⌉ + 1/3⌉.", options: ["2", "1", "1/3", "2/3", "0"], a: 0, exp: "⌊1/3⌋ = 0, ⌈1/3⌉ = 1. Внутри: 0 + 1 + 1/3 = 1.33. Округляем вверх → 2." },
+        { q: "Which function from {a, b, c, d} to itself is one-to-one?", options: ["f(a)=d, f(b)=c, f(c)=b, f(d)=a", "f(a)=c, f(b)=d, f(c)=b, f(d)=b", "f(a)=a, f(b)=b, f(c)=d, f(d)=d", "f(a)=a, f(b)=a, f(c)=a, f(d)=a", "f(a)=d, f(b)=a, f(c)=a, f(d)=d"], a: 0, exp: "В инъективной функции все значения f(x) должны быть разными (d, c, b, a)." },
+        { q: "Which function from R to R is a bijection?", options: ["f(x) = −6x + 5", "f(x) = −4x² + 9", "f(x) = (x²−1)/(x⁴+1)", "f(x) = 1/(x⁶+1)", "f(x) = (x+5)/(x+10)"], a: 0, exp: "Линейная функция с ненулевым наклоном (−6x + 5) строго убывает и покрывает весь R." },
+        { q: "Let S = {−3, 0, 3, 7}. Find f(S) if f(x) = ⌈(x² + 2)/3⌉.", options: ["{1, 4, 17}", "{2/3; 3 2/3; 17}", "{0, 3, 17}", "{−2, 0, 3, 16}", "{−3, 0, 3, 7}"], a: 0, exp: "x=0 → ⌈2/3⌉=1; x=±3 → ⌈11/3⌉=4; x=7 → ⌈51/3⌉=17. Итог: {1, 4, 17}." },
+        { q: "Find f ∘ g if f(x) = x³ + 2 and g(x) = 5x − 3.", options: ["(5x − 3)³ + 2", "5x³ + 7", "x³ + 5x − 1", "(x³ + 2)(5x − 3)", "(x³+2)/(5x−3)"], a: 0, exp: "Подставляем g(x) вместо x в f(x): (5x − 3)³ + 2." },
+        { q: "Find ⌈2/3 − ⌊4/3⌋⌉.", options: ["0", "−2/3", "2", "1", "3"], a: 0, exp: "⌊4/3⌋ = 1. Получаем ⌈2/3 − 1⌉ = ⌈−1/3⌉ = 0." },
+        { q: "Find ⌈3/2 − ⌊3/4⌋⌉.", options: ["2", "1", "−2/3", "4", "3"], a: 0, exp: "⌊3/4⌋ = 0. Получаем ⌈3/2 − 0⌉ = ⌈1.5⌉ = 2." },
+        { q: "Find ⌊1.99⌋.", options: ["1", "2", "1.98", "0", "1.99"], a: 0, exp: "Округление вниз от 1.99 равно 1." },
+        { q: "Which statement about f(x) = 2x from Z to Z is correct?", options: ["f is one-to-one, but not onto", "f is onto, but not one-to-one", "f is one-to-one and onto", "f is neither one-to-one nor onto", "f is one-to-one correspondence"], a: 0, exp: "Разные x дают разные 2x (инъекция), но нечётные числа не имеют прообраза (не сюръекция)." },
+        { q: "Which statement about f(x) = ⌊x⌋ + 1 from R to Z is correct?", options: ["f is onto, but not one-to-one", "f is one-to-one, but not onto", "f is one-to-one and onto", "f is neither one-to-one nor onto", "f is one-to-one correspondence"], a: 0, exp: "Любое целое k можно получить (сюръекция), но f(0.1) = f(0.9) = 1 (не инъекция)." },
+        { q: "Suppose f: A → R has the rule f(x) = 1 / (x³ − x). What is the largest possible domain A?", options: ["R − {−1, 0, 1}", "R − {0, 1}", "R − {−1, 1}", "R", "none of these"], a: 0, exp: "Знаменатель x³ − x = x(x−1)(x+1) ≠ 0, поэтому исключаем −1, 0 и 1." },
+        { q: "Suppose f: Z → R has the rule f(n) = 2n − 3. What is the range of f?", options: ["the set of odd integers", "the set of even integers", "the real numbers", "natural numbers", "all integers"], a: 0, exp: "Выражение 2n − 3 всегда задаёт нечётное целое число (odd integers)." },
+      ],
+      'q/5': [
+        { q: "There are 20 math majors and 40 CS majors. How many ways to pick ONE representative (math OR CS)?", options: ["60", "800", "20", "40", "80"], a: 0, exp: "Правило суммы ('ИЛИ'): 20 + 40 = 60." },
+        { q: "There are 20 math majors and 40 CS majors. How many ways to pick TWO representatives (one math AND one CS)?", options: ["800", "60", "20", "40", "80"], a: 0, exp: "Правило произведения ('И'): 20 × 40 = 800." },
+        { q: "How many strings of 5 English letters start with B if letters can be repeated?", options: ["26⁴", "25·24·23·22", "26·25·24·23", "26⁵", "26·25·24·23·22"], a: 0, exp: "Первая буква фиксирована (1 вариант), для остальных 4 позиций по 26 вариантов: 26⁴." },
+        { q: "If set A has 3 elements, how many elements are in A × A × A?", options: ["27", "3", "9", "12", "6"], a: 0, exp: "|A × A × A| = 3 × 3 × 3 = 27." },
+        { q: "Let A = {a, b, c, d, e, f}. How many 4-combinations of A are there?", options: ["15", "360", "60", "30", "120"], a: 0, exp: "C(6, 4) = C(6, 2) = (6 × 5) / 2 = 15." },
+        { q: "Find C(8, 5).", options: ["56", "70", "35", "5", "840"], a: 0, exp: "C(8, 5) = C(8, 3) = (8×7×6) / (3×2×1) = 56." },
+        { q: "Find C(8, 4).", options: ["70", "1680", "35", "140", "840"], a: 0, exp: "C(8, 4) = (8×7×6×5) / (4×3×2×1) = 70." },
+        { q: "Find P(8, 5).", options: ["6720", "336", "56", "28", "72"], a: 0, exp: "P(8, 5) = 8 × 7 × 6 × 5 × 4 = 6720." },
+        { q: "Find the coefficient of x⁷y⁵ in (x + y)¹².", options: ["792", "21", "72", "99", "664"], a: 0, exp: "По биному Ньютона коэффициент равен C(12, 5) = (12×11×10×9×8) / 120 = 792." },
+        { q: "How many different strings can be made from the letters in STATISTICS, using all letters?", options: ["50400", "100800", "10!", "C(10, 3)", "720"], a: 0, exp: "10 букв (3 S, 3 T, 2 I): 10! / (3!·3!·2!) = 3628800 / 72 = 50400." },
+        { q: "A croissant shop has 6 types of croissants. How many ways are there to choose a dozen (12) croissants?", options: ["6188", "12376", "924", "210", "3003"], a: 0, exp: "Сочетания с повторениями: C(12 + 6 − 1, 12) = C(17, 5) = 6188." },
+        { q: "How many ways to choose 8 coins from a piggy bank with 100 identical pennies and 80 identical nickels?", options: ["9", "C(100,8)+C(80,8)", "P(100,80)", "36", "100!/(80!·8!)"], a: 0, exp: "Можно взять 0, 1, 2, ..., 8 пенни (остальные никели). Всего 9 вариантов." },
+        { q: "A dorm has 12 sophomores, 8 juniors, 20 seniors. Ways to form a committee of 5 from the same class?", options: ["C(12,5)+C(8,5)+C(20,5)", "C(40,5)/3", "P(12,5)+P(8,5)+P(20,5)", "P(12,5)·P(8,5)·P(20,5)", "C(12,5)·C(8,5)·C(20,5)"], a: 0, exp: "Комитет из одного класса: складываем варианты для каждого курса." },
+        { q: "A class has 12 women and 10 men. Ways to form a committee of 6 with equal numbers of women and men?", options: ["C(12,3) · C(10,3)", "C(12,3) + C(10,3)", "C(22,6) − C(12,6) − C(10,6)", "C(22,6)", "C(22,3)"], a: 0, exp: "3 женщины и 3 мужчины: C(12,3) · C(10,3)." },
+        { q: "A class has 12 women and 10 men. Ways to form a committee of 6 with more women than men?", options: ["C(12,4)C(10,2)+C(12,5)C(10,1)+C(12,6)C(10,0)", "C(12,4)C(10,2)", "C(12,4)+C(10,2)", "C(22,6)", "C(12,6)·C(10,0)"], a: 0, exp: "Женщин больше: это 4Ж+2М, 5Ж+1М или 6Ж+0М. Складываем произведения." },
+        { q: "License plates: 3 letters (no repeat) followed by 3 digits (can repeat). How many plates?", options: ["26·25·24·10³", "C(26,3)·10³", "26³·10³", "C(26,3)·C(10,3)", "26·25·24·10"], a: 0, exp: "3 разные буквы: 26·25·24. 3 любые цифры: 10³. Перемножаем." },
+      ],
+      'q/6': [
+        { q: "Using a Caesar cipher with key = 3, encrypt the word 'CIPHER'.", options: ["FLSKHU", "FMKSHU", "EKRJGT", "BLOGDQ", "DJQIFS"], a: 0, exp: "Сдвиг +3: C→F, I→L, P→S, H→K, E→H, R→U." },
+        { q: "'HELLO' has been encrypted with a Caesar cipher to 'KHOOR'. What key was used?", options: ["3", "2", "1", "4", "5"], a: 0, exp: "H (8-я буква) → K (11-я буква). Сдвиг 11 − 8 = 3." },
+        { q: "What word encrypted using a Caesar cipher with key = 3 gives 'WRGDB'?", options: ["TODAY", "MAKER", "CODED", "LESSON", "TERMS"], a: 0, exp: "Расшифровка (сдвиг −3): W→T, R→O, G→D, D→A, B→Y." },
+        { q: "Vigenère cipher: decrypt 'PROTO' with keyword 'HELLO'.", options: ["INDIA", "WORLD", "AMERICA", "TABLE", "ITEMS"], a: 0, exp: "P−H=I, R−E=N, O−L=D, T−L=I, O−O=A → INDIA." },
+        { q: "Vigenère cipher: encrypt 'INDIA' with keyword 'HELLO'.", options: ["PROTO", "PARTO", "RAPYO", "RAPTO", "TOPRO"], a: 0, exp: "I+H=P, N+E=R, D+L=O, I+L=T, A+O=O → PROTO." },
+        { q: "What are the quotient and remainder when −1 is divided by 3?", options: ["−1 and 2", "1 and 2", "−1 and −2", "−1 and 1", "2 and 1"], a: 0, exp: "Остаток всегда 0 ≤ r < 3: −1 = (−1)·3 + 2 → q = −1, r = 2." },
+        { q: "Which positive integer less than 21 is relatively prime to 21?", options: ["19", "18", "21", "24", "22"], a: 0, exp: "21 = 3·7. У числа 19 нет общих делителей с 21 кроме 1." },
+        { q: "What is the quotient q and remainder r when −11 is divided by 3?", options: ["q = −4 and r = 1", "q = 1 and r = 4", "q = 11 and r = 0", "q = −3 and r = 4", "q = 1 and r = −3"], a: 0, exp: "−11 = (−4)·3 + 1 → q = −4, r = 1 (0 ≤ 1 < 3)." },
+        { q: "What is the quotient q and remainder r when 547 is divided by 4?", options: ["q = 136 and r = 3", "q = 3 and r = 136", "q = 136 and r = 0", "q = 3 and r = 130", "q = 136 and r = −3"], a: 0, exp: "136 × 4 = 544, 547 − 544 = 3 → q = 136, r = 3." },
+        { q: "What is the quotient q and remainder r when −111 is divided by 11?", options: ["q = −11 and r = 10", "q = 11 and r = 10", "q = 111 and r = 0", "q = −10 and r = 11", "q = 16 and r = −3"], a: 0, exp: "(−11)·11 + 10 = −121 + 10 = −111 → q = −11, r = 10." },
+      ],
+      'q/7': [
+        { q: `Represent R = {(1,1), (1,2), (2,1), (3,2)} on {1,2,3} as a matrix.`, options: [mat([[1,1,0],[1,0,0],[0,1,0]]), mat([[1,1,0],[1,1,1],[0,0,1]]), mat([[0,1,1],[1,0,0],[1,1,0]]), mat([[1,0,1],[0,0,0],[1,0,1]]), mat([[1,1,1],[1,0,1],[0,0,0]])], a: 0, exp: "1 стоит на позициях (строка, столбец): (1,1), (1,2), (2,1), (3,2)." },
+        { q: `List the ordered pairs for the matrix ${mat([[1,0,1],[0,1,1],[1,1,0]])} on {1,2,3}.`, options: ["{(1,1),(1,3),(2,2),(2,3),(3,1),(3,2)}", "{(1,2),(1,3),(2,1),(2,3),(3,2),(3,3)}", "{(1,2),(2,1),(3,3)}", "{(1,1),(1,3),(3,1),(3,3)}", "{(1,1),(2,2),(3,3)}"], a: 0, exp: "Читаем единицы построчно: строка 1 → (1,1),(1,3); строка 2 → (2,2),(2,3); строка 3 → (3,1),(3,2)." },
+        { q: "List the ordered pairs in R from A={0,1,2,3,4} to B={0,1,2,3} where a + b = 3.", options: ["{(0,3), (1,2), (2,1), (3,0)}", "{(0,3), (1,2), (2,1), (3,0), (4,−1)}", "{(0,0), (1,1), (2,2), (3,3)}", "{(0,1), (1,2), (2,3)}", "{(1,2), (2,1)}"], a: 0, exp: "Пара (4, −1) не подходит, так как −1 нет в множестве B." },
+        { q: "Let R₁={(1,1),(1,2),(2,2),(2,3),(3,3),(3,4)} and R₂={(1,2),(2,1),(2,4),(3,1),(3,2),(3,4)}. Find R₁ ∩ R₂.", options: ["{(1,2), (3,4)}", "{(1,1), (2,2), (3,3)}", "{(1,1), (1,2), (2,2), (3,4)}", "{(2,1), (2,4)}", "{(1,2), (2,3)}"], a: 0, exp: "Общие пары для обоих отношений — только (1, 2) и (3, 4)." },
+        { q: "Let R={(a,b),(b,c),(c,a),(d,b)} and S={(a,a),(b,b),(c,c),(d,a)}. Find S ∘ R.", options: ["{(a,b), (b,c), (c,a), (d,b)}", "{(a,a), (b,b), (c,c), (d,a)}", "{(a,a), (b,a), (c,a), (d,b)}", "{(b,a), (c,b), (a,c)}", "{(a,b), (c,c)}"], a: 0, exp: "Для (x,y)∈R и (y,z)∈S берём (x,z). Так как S содержит (a,a),(b,b),(c,c) и (d,a), результат совпадает с R." },
+        { q: "Let R = {(a, b) | a ≤ b} on the set of integers. The relation R is:", options: ["reflexive, antisymmetric and transitive", "reflexive, symmetric and transitive", "antisymmetric and symmetric", "non-reflexive and non-transitive", "non-antisymmetric and non-symmetric"], a: 0, exp: "Отношение ≤ — классический частичный порядок: рефлексивно, антисимметрично, транзитивно." },
+        { q: "Which of the following are posets?", options: ["(Z, ≥)", "(Z, ≠)", "(Z, <)", "(Z⁺, >)", "(Z, >)"], a: 0, exp: "Только (Z, ≥) рефлексивно, антисимметрично и транзитивно." },
+        { q: "Find two incomparable elements in the poset (P({0, 1}), ⊆).", options: ["{0} and {1}", "∅ and {0, 1}", "∅ and {1}", "{0} and {0, 1}", "{1} and {0, 1}"], a: 0, exp: "Ни {0} ⊆ {1}, ни {1} ⊆ {0} не выполняется — значит они несравнимы." },
+        { q: "Find the lexicographic ordering of: computer, computing, comma, competent, computable.", options: ["comma, competent, computable, computer, computing", "computer, computable, computing, comma, competent", "comma, computable, computer, computing, competent", "computer, competent, comma, computing, computable", "computable, computer, computing, competent, comma"], a: 0, exp: "Обычный алфавитный порядок: comma → compEtent → compUtable → computEr → computIng." },
+        { q: "Find the lexicographic ordering of: open, opener, opera, operand, opened.", options: ["open, opened, opener, opera, operand", "open, opener, opened, opera, operand", "open, opened, opener, operand, opera", "open, opener, opened, operand, opera", "opera, operand, open, opener, opened"], a: 0, exp: "Сравниваем по буквам: open < openEd < openEr < operA < operAnd." },
+        { q: "Find maximal elements of the poset ({1, 2, 3, 5, 6, 15, 30, 45}, |).", options: ["30, 45", "45", "15, 30, 45", "1", "2, 3, 5"], a: 0, exp: "Числа 30 и 45 не делят ни одно другое число из множества." },
+        { q: "Find minimal elements of the poset ({2, 3, 5, 6, 9, 30, 45}, |).", options: ["2, 3, 5", "30, 45", "2, 3", "5, 6", "2"], a: 0, exp: "2, 3 и 5 не делятся ни на одно другое число из множества." },
+        { q: "Find the greatest element of the poset ({2, 4, 5, 6, 10, 24, 50}, |).", options: ["there is no greatest element", "50", "24, 50", "4, 6, 10", "2"], a: 0, exp: "Максимальных два (24 и 50), поэтому единственного наибольшего (greatest) элемента нет." },
+        { q: "Find the least element of the poset ({5, 10, 25, 55, 70, 110}, |).", options: ["5", "110", "there is no least element", "25, 70, 110", "5, 10"], a: 0, exp: "Число 5 делит все остальные числа в множестве — это least element." },
+        { q: "Which set is the equivalence class of 1 for congruence modulo 3?", options: ["{..., −5, −2, 1, 4, 7, ...}", "{..., −6, −3, 0, 3, 6, ...}", "{..., −4, −1, 2, 5, 8, ...}", "{..., −7, −4, −1, 1, 4, 7, ...}", "{..., −9, −5, 1, 5, 9, ...}"], a: 0, exp: "Числа вида 3k + 1: ..., −5, −2, 1, 4, 7, ..." },
+        { q: "Which set is the equivalence class of 3 for congruence modulo 5?", options: ["{..., −7, −2, 3, 8, 13, ...}", "{..., −8, −3, 3, 9, 15, ...}", "{..., −5, −1, 3, 7, 11, ...}", "{..., −8, −3, 2, 7, 12, ...}", "{..., −10, −5, 0, 5, 10, ...}"], a: 0, exp: "Числа вида 5k + 3: ..., −7, −2, 3, 8, 13, ..." },
+        { q: "Let S = {1,2,3,4,5,6,7,8}. Which collection forms a partition of S?", options: ["{1,4,8}, {3,5,7}, {2,6}", "{1,2,3,4}, {5,6,7}, {7,8}", "{1,2}, {3,4,5}, {4,6,7,8}", "{1,2,3}, {2,4,6}, {5,7,8}", "{1,2,3,7}, {3,4,5,6,8}"], a: 0, exp: "Разбиение — непересекающиеся подмножества, в сумме дающие всё S." },
+        { q: "Let R₁={(a,b)|a=b+1} and R₂={(a,b)|a+b≤3} on {0,1,2,3}. Find R₁ − R₂.", options: ["{(3, 2)}", "{(1, 0), (2, 1)}", "{(1, 1), (2, 0)}", "{(2, 1)}", "∅"], a: 0, exp: "R₁ = {(1,0),(2,1),(3,2)}. Только у (3,2) сумма 3+2=5 > 3, значит оно не в R₂." },
+      ],
+      'q/8': [
+        { type: 'tf', q: "True or False: The contrapositive of p → q is the proposition ¬q → ¬p.", options: ["True", "False"], a: 0, exp: "Верно (True): определение контрапозиции." },
+        { type: 'tf', q: "True or False: A compound proposition that is always false is called a tautology.", options: ["True", "False"], a: 1, exp: "Ложь (False): всегда ложное высказывание называется противоречием (contradiction)." },
+        { type: 'tf', q: "True or False: The propositions p and q are logically equivalent if p ↔ q is a tautology.", options: ["True", "False"], a: 0, exp: "Верно (True): если p ↔ q всегда истинно, p и q логически эквивалентны." },
+        { type: 'tf', q: "True or False: The proposition ¬(p ⊕ q) is logically equivalent to p → q.", options: ["True", "False"], a: 1, exp: "Ложь (False): ¬(p ⊕ q) эквивалентно p ↔ q, а не p → q." },
+        { type: 'tf', q: "True or False: The negation of ∀x ∃y (x < y) is ∃x ∀y (x ≥ y).", options: ["True", "False"], a: 0, exp: "Верно (True): меняем ∀→∃, ∃→∀ и знак < на ≥." },
+        { type: 'tf', q: "True or False: The intersection of A and B contains elements that are in A but not in B.", options: ["True", "False"], a: 1, exp: "Ложь (False): это определение разности A − B, а не пересечения A ∩ B." },
+        { type: 'tf', q: "True or False: The union of A and B contains elements that are either in A or in B, or in both.", options: ["True", "False"], a: 0, exp: "Верно (True): стандартное определение объединения A ∪ B." },
+        { type: 'tf', q: "True or False: A relation S on B is reflexive if (b, c) ∈ S whenever (c, b) ∈ S.", options: ["True", "False"], a: 1, exp: "Ложь (False): это определение симметричности, а не рефлексивности." },
+        { type: 'tf', q: "True or False: By De Morgan's laws, (A ∪ (B ∩ C))ᶜ = Aᶜ ∩ (Bᶜ ∪ Cᶜ).", options: ["True", "False"], a: 0, exp: "Верно (True): дополнение переворачивает ∪ в ∩ и ∩ в ∪." },
+        { type: 'tf', q: "True or False: R = {(1,1),(1,2),(2,1),(2,2),(2,3),(3,2),(4,4)} on {1,2,3,4} is reflexive.", options: ["True", "False"], a: 1, exp: "Внимание! В исходной базе есть опечатка, но математически пары (3,3) нет — значит НЕ рефлексивно (False)." },
+      ],
+      'q/9': [
+        { type: 'input', q: "Find ⌊1.98⌋.", answer: "1", exp: "Округление вниз от 1.98 равно 1." },
+        { type: 'input', q: "Find ⌊−2.34⌋.", answer: "-3", exp: "Округление вниз от −2.34 равно −3." },
+        { type: 'input', q: "Find ⌊1/10 + ⌈9/10⌉⌋.", answer: "1", exp: "⌈0.9⌉ = 1 → ⌊0.1 + 1⌋ = ⌊1.1⌋ = 1." },
+        { type: 'input', q: "Find ⌈1/10 + ⌊9/10⌋⌉.", answer: "1", exp: "⌊0.9⌋ = 0 → ⌈0.1 + 0⌉ = ⌈0.1⌉ = 1." },
+        { type: 'input', q: "How many bit strings of length 7 begin and end with a 0?", answer: "32", exp: "Остаются 5 свободных позиций в середине: 2⁵ = 32." },
+        { type: 'input', q: "How many bit strings of length 5 begin with a 1?", answer: "16", exp: "Остаются 4 свободные позиции: 2⁴ = 16." },
+        { type: 'input', q: "How many permutations of {1, 2, 3, 4, 5} end with 3?", answer: "24", exp: "Фиксируем 3 на конце, переставляем 4 числа: 4! = 24." },
+        { type: 'input', q: "Let S = {1, 2, 3, 4, 5}. How many 3-permutations of S are there?", answer: "60", exp: "P(5, 3) = 5 × 4 × 3 = 60." },
+        { type: 'input', q: "Find C(7, 5).", answer: "21", exp: "C(7, 5) = C(7, 2) = (7 × 6) / 2 = 21." },
+        { type: 'input', q: "How many different strings can be made from the letters in ORONO?", answer: "20", exp: "5 букв, O повторяется 3 раза: 5! / 3! = 120 / 6 = 20." },
+        { type: 'input', q: "How many ways to form a 6-member team with 3 men and 3 ladies from 6 men and 7 ladies?", answer: "700", exp: "C(6, 3) × C(7, 3) = 20 × 35 = 700." },
+        { type: 'input', q: "A box has 2 red, 3 green, 4 blue coins. Ways to choose 3 coins with at least one green?", answer: "64", exp: "Всего C(9,3)=84, без зелёных C(6,3)=20. Ответ: 84 − 20 = 64." },
+        { type: 'input', q: "How many prime numbers are there between 1 and 20?", answer: "8", exp: "2, 3, 5, 7, 11, 13, 17, 19 — всего 8 простых чисел." },
+        { type: 'input', q: "Evaluate the expression 6359 mod 320.", answer: "279", exp: "320 × 19 = 6080. Остаток: 6359 − 6080 = 279." },
+        { type: 'input', q: "Find the greatest element of the poset ({1, 2, 3, 6, 7, 42, 126}, |).", answer: "126", exp: "126 делится на все остальные числа в этом множестве." },
+      ],
+      'graphs': [
+        { q: "How many edges are there in an undirected graph with 7 vertices each of degree 4?", options: ["14", "7", "12", "28", "20"], a: 0, exp: "По лемме о рукопожатиях: 2|E| = 7 × 4 = 28 → |E| = 14." },
+        { q: "How many edges are in an undirected graph with 3 vertices of degree 3 and 5 vertices of degree 5?", options: ["17", "34", "8", "16", "25"], a: 0, exp: "Сумма степеней: 3·3 + 5·5 = 9 + 25 = 34 → |E| = 34 / 2 = 17." },
+        { q: "Which of the following simple graphs exists?", options: ["5 vertices with degrees 1, 2, 2, 2, 3", "7 vertices with degrees 0, 1, 1, 2, 3, 4, 6", "4 vertices with degrees 0, 1, 1, 4", "6 vertices with degrees 1, 2, 3, 4, 5, 6", "3 vertices with degrees 0, 1, 2"], a: 0, exp: "В простом графе макс. степень < n и сумма степеней чётная. Для 1,2,2,2,3 сумма 10, макс. степень 3 < 5." },
+        { q: "A vertex of a graph is called isolated if:", options: ["its degree equals 0", "its degree equals 1", "its degree equals 2", "it is not pendant", "there is no true answer"], a: 0, exp: "Изолированная вершина не соединена ни с одним ребром (степень = 0)." },
+        { q: "A vertex of a graph is called pendant if:", options: ["its degree equals 1", "its degree equals 0", "its degree equals 2", "it is not isolated", "there is no true answer"], a: 0, exp: "Висячая (pendant) вершина имеет степень ровно 1." },
+        { q: "A simple graph differs from a multigraph because:", options: ["every multigraph has multiple edges", "every multigraph has loops", "every simple graph has loops", "every simple graph has multiple edges", "none of the above"], a: 0, exp: "Мультиграф допускает кратные (параллельные) рёбра между одними и теми же вершинами." },
+        { q: "A pseudograph differs from a multigraph because:", options: ["a pseudograph may contain loops (multigraph has no loops)", "every pseudograph has no loops", "every multigraph has loops", "every multigraph has no multiple edges", "none of the above"], a: 0, exp: "Псевдограф отличается от мультиграфа возможностью наличия петель (loops)." },
+      ],
+    };
+
+    // Детерминированное формирование 5 готовых вариантов (каждый строго по 30 вопросов)
+    function buildFixedVariant(variantNum) {
+      const seed = variantNum - 1;
+      const result = [];
+      EXAM_DISTRIBUTION.forEach(({ cat, count }) => {
+        const pool = QUESTION_BANK[cat];
+        for (let i = 0; i < count; i++) {
+          const idx = (seed * count + i) % pool.length;
+          result.push({ ...pool[idx], cat, catName: getCatName(cat) });
+        }
+      });
+      return result;
+    }
+
+    function buildRandomVariant() {
+      const result = [];
+      EXAM_DISTRIBUTION.forEach(({ cat, count }) => {
+        const pool = shuffleArray(QUESTION_BANK[cat]);
+        for (let i = 0; i < count; i++) {
+          result.push({ ...pool[i % pool.length], cat, catName: getCatName(cat) });
+        }
+      });
+      return result;
+    }
+
+    function buildCategoryVariant(cat) {
+      const pool = shuffleArray(QUESTION_BANK[cat]);
+      return pool.map(q => ({ ...q, cat, catName: getCatName(cat) }));
+    }
+
+    function getCatName(cat) {
+      const found = CATEGORY_META.find(m => m.cat === cat);
+      return found ? found.name : cat;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Работа с localStorage
+    const STORAGE_KEY = 'dm_simulator_stats_v1';
+    function loadStats() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : { variants: {}, attempts: 0, scoreSum: 0 };
+      } catch {
+        return { variants: {}, attempts: 0, scoreSum: 0 };
+      }
+    }
+    function saveStats(stats) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
+      } catch {}
+    }
+
+    // Состояние приложения
+    let state = {
+      mode: 'training', // 'training' | 'exam'
+      sessionKey: '',   // 'v1'..'v5' | 'random' | 'cat_q/1' ...
+      sessionTitle: '',
+      questions: [],
+      userAnswers: [],  // index (int) для choice/tf, строка для input, либо null
+      currentIndex: 0,
+      timerSeconds: 45 * 60,
+      timerInterval: null,
+      reviewFilter: 'errors',
+    };
+
+    let confirmCallback = null;
+
+    // DOM элементы
+    const screenStart = document.getElementById('screen-start');
+    const screenQuiz = document.getElementById('screen-quiz');
+    const screenResults = document.getElementById('screen-results');
+    const headerTimer = document.getElementById('header-timer');
+    const timerDisplay = document.getElementById('timer-display');
+    const confirmModal = document.getElementById('confirm-modal');
+
+    // Тема
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    document.getElementById('logo-home').addEventListener('click', () => {
+      if (!screenQuiz.classList.contains('hidden')) {
+        openConfirm('Выйти на главную? Текущий прогресс попытки не сохранится.', goHome);
+      } else {
+        goHome();
+      }
+    });
+
+    function goHome() {
+      stopTimer();
+      headerTimer.classList.add('hidden');
+      headerTimer.classList.remove('flex');
+      screenQuiz.classList.add('hidden');
+      screenResults.classList.add('hidden');
+      screenStart.classList.remove('hidden');
+      renderHome();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Рендер главной страницы
+    function renderHome() {
+      const stats = loadStats();
+      let passedCount = 0;
+      for (let i = 1; i <= 5; i++) {
+        if ((stats.variants['v' + i] || 0) >= 60) passedCount++;
+      }
+      document.getElementById('stat-passed-variants').textContent = `${passedCount}/5`;
+      document.getElementById('stat-total-attempts').textContent = stats.attempts;
+      document.getElementById('stat-avg-score').textContent = stats.attempts > 0 ? Math.round(stats.scoreSum / stats.attempts) : '—';
+
+      // Карточки вариантов 1–5 + Рандом
+      const vGrid = document.getElementById('variants-grid');
+      let vHtml = '';
+      for (let i = 1; i <= 5; i++) {
+        const key = 'v' + i;
+        const best = stats.variants[key];
+        const hasBest = typeof best === 'number';
+        const passed = hasBest && best >= 60;
+        const badge = hasBest
+          ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${passed ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300'}">Лучший: ${best}/100</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">Не пройден</span>`;
+
+        vHtml += `
+          <button type="button" data-launch="v${i}" class="launch-variant-btn text-left p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-indigo-500 hover:shadow-md transition flex flex-col justify-between gap-4 group">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-lg font-extrabold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">Вариант ${i}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">30 вопросов • q/1–q/9</div>
+              </div>
+              ${badge}
+            </div>
+            <div class="flex items-center justify-between text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+              <span>Начать</span>
+              <span class="group-hover:translate-x-1 transition">→</span>
+            </div>
+          </button>
+        `;
+      }
+
+      // Случайный вариант
+      vHtml += `
+        <button type="button" data-launch="random" class="launch-variant-btn text-left p-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20 transition flex flex-col justify-between gap-4 group">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-lg font-extrabold">Случайный вариант</div>
+              <div class="text-xs text-indigo-100 mt-0.5">Рандом 30 из всей базы</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-white/20">🎲 Mix</span>
+          </div>
+          <div class="flex items-center justify-between text-xs font-semibold text-indigo-50">
+            <span>Сгенерировать и начать</span>
+            <span class="group-hover:translate-x-1 transition">→</span>
+          </div>
+        </button>
+      `;
+      vGrid.innerHTML = vHtml;
+
+      document.querySelectorAll('.launch-variant-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.launch;
+          if (id === 'random') {
+            startSession('random', 'Случайный вариант', buildRandomVariant());
+          } else {
+            const num = parseInt(id.replace('v', ''), 10);
+            startSession(id, `Вариант ${num}`, buildFixedVariant(num));
+          }
+        });
+      });
+
+      // Карточки категорий
+      const cGrid = document.getElementById('categories-grid');
+      cGrid.innerHTML = CATEGORY_META.map(m => {
+        const count = QUESTION_BANK[m.cat].length;
+        const badgeCls = m.bonus
+          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+          : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300';
+        return `
+          <button type="button" data-cat="${m.cat}" class="launch-cat-btn text-left p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-400 dark:hover:border-indigo-500 transition flex items-center justify-between gap-2 group">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold ${badgeCls} shrink-0">${m.bonus ? 'BONUS' : m.cat}</span>
+              <span class="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">${m.name}</span>
+            </div>
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">${count} вопр.</span>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.launch-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cat = btn.dataset.cat;
+          startSession('cat_' + cat, `Категория: ${getCatName(cat)}`, buildCategoryVariant(cat));
+        });
+      });
+    }
+
+    // Выбор режима
+    document.querySelectorAll('.mode-card').forEach(card => {
+      card.addEventListener('click', () => {
+        state.mode = card.dataset.mode;
+        document.querySelectorAll('.mode-card').forEach(c => {
+          const active = c.dataset.mode === state.mode;
+          c.classList.toggle('border-indigo-600', active);
+          c.classList.toggle('bg-indigo-50/50', active);
+          c.classList.toggle('dark:bg-indigo-950/30', active);
+          c.classList.toggle('border-slate-200', !active);
+          c.classList.toggle('dark:border-slate-700', !active);
+          c.querySelector('.mode-badge').classList.toggle('hidden', !active);
+        });
+      });
+    });
+
+    document.getElementById('btn-reset-stats').addEventListener('click', () => {
+      openConfirm('Сбросить всю сохранённую статистику и лучшие результаты по вариантам?', () => {
+        saveStats({ variants: {}, attempts: 0, scoreSum: 0 });
+        renderHome();
+      });
+    });
+
+    // Запуск сессии
+    function startSession(key, title, rawQuestions) {
+      state.sessionKey = key;
+      state.sessionTitle = title;
+      state.questions = rawQuestions.map(item => {
+        if (item.type === 'input') return { ...item };
+        if (item.type === 'tf') return { ...item };
+        const correctVal = item.options[item.a];
+        const shuffled = shuffleArray(item.options);
+        return { ...item, options: shuffled, a: shuffled.indexOf(correctVal) };
+      });
+      state.userAnswers = new Array(state.questions.length).fill(null);
+      state.currentIndex = 0;
+
+      // Время: 45 мин для варианта 30 вопр., иначе пропорционально (1.5 мин на вопрос)
+      state.timerSeconds = state.questions.length === 30 ? 45 * 60 : Math.max(5 * 60, state.questions.length * 90);
+      stopTimer();
+      timerDisplay.textContent = formatTime(state.timerSeconds);
+      headerTimer.classList.remove('hidden', 'text-rose-600', 'dark:text-rose-400', 'border-rose-300', 'dark:border-rose-800');
+      headerTimer.classList.add('flex');
+      startTimer();
+
+      document.querySelectorAll('.training-legend').forEach(el => {
+        el.classList.toggle('hidden', state.mode !== 'training');
+      });
+
+      document.getElementById('quiz-title-label').textContent = title;
+      document.getElementById('quiz-mode-pill').textContent = state.mode === 'training' ? 'Тренировка' : 'Экзамен';
+
+      screenStart.classList.add('hidden');
+      screenResults.classList.add('hidden');
+      screenQuiz.classList.remove('hidden');
+
+      renderQuestion();
+      renderQuestionGrid();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function startTimer() {
+      state.timerInterval = setInterval(() => {
+        state.timerSeconds--;
+        timerDisplay.textContent = formatTime(Math.max(0, state.timerSeconds));
+        if (state.timerSeconds <= 300) {
+          headerTimer.classList.add('text-rose-600', 'dark:text-rose-400', 'border-rose-300', 'dark:border-rose-800');
+        }
+        if (state.timerSeconds <= 0) {
+          stopTimer();
+          finishQuiz();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function isQuestionCorrect(q, userAns) {
+      if (userAns === null || userAns === '') return false;
+      if (q.type === 'input') {
+        return String(userAns).trim().replace('−', '-') === String(q.answer).trim().replace('−', '-');
+      }
+      return userAns === q.a;
+    }
+
+    // Отрисовка вопроса
+    function renderQuestion() {
+      const idx = state.currentIndex;
+      const q = state.questions[idx];
+      const userAns = state.userAnswers[idx];
+      const isTraining = state.mode === 'training';
+      const isAnswered = userAns !== null && userAns !== '';
+
+      document.getElementById('quiz-progress-label').textContent = `Вопрос ${idx + 1} из ${state.questions.length}`;
+      document.getElementById('quiz-cat-badge').textContent = `${q.cat === 'graphs' ? 'BONUS' : q.cat} — ${q.catName}`;
+      document.getElementById('quiz-progress-bar').style.width = `${((idx + 1) / state.questions.length) * 100}%`;
+      document.getElementById('question-text').innerHTML = q.q;
+
+      document.getElementById('btn-prev').disabled = idx === 0;
+      document.getElementById('btn-next').textContent = idx === state.questions.length - 1 ? 'Завершить тест ✓' : 'Далее →';
+
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+
+      if (q.type === 'input') {
+        const isCorrect = isQuestionCorrect(q, userAns);
+        const wrap = document.createElement('div');
+        wrap.className = 'space-y-3';
+        wrap.innerHTML = `
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Введи числовой ответ:</label>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input id="short-answer-input" type="text" inputmode="text" placeholder="Например: 32 или -3" value="${userAns !== null ? userAns : ''}" ${isTraining && isAnswered ? 'disabled' : ''} class="flex-1 px-4 py-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono text-lg focus:outline-none focus:border-indigo-600 transition">
+            ${isTraining && isAnswered ? '' : `<button id="btn-submit-short" type="button" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">Сохранить ответ</button>`}
+          </div>
+          ${isTraining && isAnswered && !isCorrect ? `<p class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Правильный ответ: <span class="font-mono">${q.answer}</span></p>` : ''}
+        `;
+        container.appendChild(wrap);
+
+        const inputEl = document.getElementById('short-answer-input');
+        const submitBtn = document.getElementById('btn-submit-short');
+        const saveVal = () => {
+          const val = inputEl.value.trim();
+          state.userAnswers[idx] = val === '' ? null : val;
+          renderQuestion();
+          renderQuestionGrid();
+        };
+        if (submitBtn) submitBtn.addEventListener('click', saveVal);
+        inputEl.addEventListener('keydown', e => {
+          if (e.key === 'Enter' && !(isTraining && isAnswered)) saveVal();
+        });
+        if (!isTraining) {
+          inputEl.addEventListener('input', () => {
+            const val = inputEl.value.trim();
+            state.userAnswers[idx] = val === '' ? null : val;
+            renderQuestionGrid();
+          });
+        }
+      } else {
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        q.options.forEach((optHtml, optIdx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+
+          let classes = 'w-full text-left p-4 rounded-xl border-2 transition flex items-center gap-3.5 group ';
+          let letterClasses = 'w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 transition ';
+
+          if (isTraining && isAnswered) {
+            if (optIdx === q.a) {
+              classes += 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100';
+              letterClasses += 'bg-emerald-500 text-white';
+            } else if (optIdx === userAns) {
+              classes += 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-950 dark:text-rose-100';
+              letterClasses += 'bg-rose-500 text-white';
+            } else {
+              classes += 'border-slate-200 dark:border-slate-800 opacity-55';
+              letterClasses += 'bg-slate-100 dark:bg-slate-800 text-slate-500';
+            }
+          } else {
+            if (optIdx === userAns) {
+              classes += 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 text-slate-900 dark:text-white shadow-sm';
+              letterClasses += 'bg-indigo-600 text-white';
+            } else {
+              classes += 'border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800/50 text-slate-800 dark:text-slate-200';
+              letterClasses += 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400';
+            }
+          }
+
+          btn.className = classes;
+          btn.innerHTML = `
+            <span class="${letterClasses}">${q.type === 'tf' ? (optIdx === 0 ? 'T' : 'F') : (letters[optIdx] || optIdx + 1)}</span>
+            <span class="math-text text-sm sm:text-base font-medium leading-snug">${optHtml}</span>
+          `;
+
+          btn.addEventListener('click', () => {
+            if (isTraining && state.userAnswers[idx] !== null) return;
+            state.userAnswers[idx] = optIdx;
+            renderQuestion();
+            renderQuestionGrid();
+          });
+
+          container.appendChild(btn);
+        });
+      }
+
+      // Объяснение
+      const expBox = document.getElementById('explanation-box');
+      if (isTraining && isAnswered) {
+        const correct = isQuestionCorrect(q, userAns);
+        expBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'dark:bg-emerald-950/40', 'dark:border-emerald-800', 'bg-rose-50', 'border-rose-200', 'dark:bg-rose-950/40', 'dark:border-rose-800');
+        const expIcon = document.getElementById('explanation-icon');
+        const expTitle = document.getElementById('explanation-title');
+        if (correct) {
+          expBox.classList.add('bg-emerald-50', 'border-emerald-200', 'dark:bg-emerald-950/40', 'dark:border-emerald-800');
+          expIcon.className = 'w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 font-bold text-sm bg-emerald-500 text-white';
+          expIcon.textContent = '✓';
+          expTitle.className = 'font-bold text-sm sm:text-base text-emerald-800 dark:text-emerald-300';
+          expTitle.textContent = 'Правильно!';
+        } else {
+          expBox.classList.add('bg-rose-50', 'border-rose-200', 'dark:bg-rose-950/40', 'dark:border-rose-800');
+          expIcon.className = 'w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 font-bold text-sm bg-rose-500 text-white';
+          expIcon.textContent = '✕';
+          expTitle.className = 'font-bold text-sm sm:text-base text-rose-800 dark:text-rose-300';
+          expTitle.textContent = 'Ошибка — проверь разбор ниже';
+        }
+        document.getElementById('explanation-text').textContent = q.exp;
+      } else {
+        expBox.classList.add('hidden');
+      }
+    }
+
+    function renderQuestionGrid() {
+      const grid = document.getElementById('question-grid');
+      const isTraining = state.mode === 'training';
+      grid.innerHTML = '';
+
+      state.questions.forEach((q, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = idx + 1;
+
+        const isCurrent = idx === state.currentIndex;
+        const ans = state.userAnswers[idx];
+        const isAnswered = ans !== null && ans !== '';
+
+        let cls = 'h-9 rounded-lg text-xs font-bold transition border ';
+        if (isCurrent) {
+          cls += 'bg-indigo-600 text-white border-indigo-600 ring-2 ring-indigo-300 dark:ring-indigo-800';
+        } else if (isAnswered) {
+          if (isTraining) {
+            if (isQuestionCorrect(q, ans)) {
+              cls += 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-700';
+            } else {
+              cls += 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-700';
+            }
+          } else {
+            cls += 'bg-slate-200 text-slate-800 border-slate-300 dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600';
+          }
+        } else {
+          cls += 'bg-white text-slate-600 border-slate-200 hover:border-indigo-400 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-700';
+        }
+
+        btn.className = cls;
+        btn.addEventListener('click', () => {
+          state.currentIndex = idx;
+          renderQuestion();
+          renderQuestionGrid();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    // Модальное окно
+    function openConfirm(text, onConfirm) {
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-modal-text').textContent = text;
+      confirmModal.classList.remove('hidden');
+    }
+    document.getElementById('modal-cancel').addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+      confirmCallback = null;
+    });
+    document.getElementById('modal-confirm').addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+      if (confirmCallback) confirmCallback();
+      confirmCallback = null;
+    });
+
+    // Кнопки навигации
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        renderQuestion();
+        renderQuestionGrid();
+      }
+    });
+    document.getElementById('btn-next').addEventListener('click', () => {
+      if (state.currentIndex < state.questions.length - 1) {
+        state.currentIndex++;
+        renderQuestion();
+        renderQuestionGrid();
+      } else {
+        const unanswered = state.userAnswers.filter(a => a === null || a === '').length;
+        const msg = unanswered > 0
+          ? `Осталось ${unanswered} неотвеченных вопросов. Завершить тест и посчитать баллы?`
+          : 'Все вопросы отвечены. Завершить тест и посмотреть результат?';
+        openConfirm(msg, finishQuiz);
+      }
+    });
+    document.getElementById('btn-finish-early').addEventListener('click', () => {
+      const unanswered = state.userAnswers.filter(a => a === null || a === '').length;
+      const msg = unanswered > 0
+        ? `Осталось ${unanswered} неотвеченных вопросов. Всё равно завершить тест?`
+        : 'Завершить тест и посмотреть результат?';
+      openConfirm(msg, finishQuiz);
+    });
+
+    // Завершение теста
+    function finishQuiz() {
+      stopTimer();
+      headerTimer.classList.add('hidden');
+      headerTimer.classList.remove('flex');
+
+      screenQuiz.classList.add('hidden');
+      screenResults.classList.remove('hidden');
+
+      let correctCount = 0;
+      const catStats = {};
+
+      state.questions.forEach((q, idx) => {
+        if (!catStats[q.cat]) catStats[q.cat] = { name: q.catName, correct: 0, total: 0 };
+        catStats[q.cat].total++;
+        if (isQuestionCorrect(q, state.userAnswers[idx])) {
+          correctCount++;
+          catStats[q.cat].correct++;
+        }
+      });
+
+      const score = Math.round((correctCount / state.questions.length) * 100);
+      const passed = score >= 60;
+
+      // Сохранение статистики в localStorage
+      const stats = loadStats();
+      stats.attempts++;
+      stats.scoreSum += score;
+      if (/^v[1-5]$/.test(state.sessionKey)) {
+        const prev = stats.variants[state.sessionKey] || 0;
+        stats.variants[state.sessionKey] = Math.max(prev, score);
+      }
+      saveStats(stats);
+
+      document.getElementById('result-score').textContent = score;
+      document.getElementById('result-score').className = `text-5xl sm:text-6xl font-extrabold tracking-tight ${passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+      document.getElementById('result-summary-text').textContent = `${state.sessionTitle} • Правильных ответов: ${correctCount} из ${state.questions.length}`;
+
+      const badge = document.getElementById('result-status-badge');
+      if (passed) {
+        badge.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold mb-4 bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800';
+        badge.textContent = 'СДАНО! Порог 60 баллов пройден 🎉';
+      } else {
+        badge.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold mb-4 bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-800';
+        badge.textContent = 'Нужна ещё практика (порог — 60 баллов)';
+      }
+
+      // Кнопка «Перейти к следующему варианту»
+      const nextVarBtn = document.getElementById('btn-next-variant');
+      const vMatch = state.sessionKey.match(/^v([1-4])$/);
+      if (vMatch) {
+        const nextNum = parseInt(vMatch[1], 10) + 1;
+        nextVarBtn.textContent = `Перейти к Варианту ${nextNum} →`;
+        nextVarBtn.dataset.nextNum = nextNum;
+        nextVarBtn.classList.remove('hidden');
+      } else {
+        nextVarBtn.classList.add('hidden');
+      }
+
+      // Разбивка по категориям
+      const catContainer = document.getElementById('results-categories');
+      catContainer.innerHTML = Object.entries(catStats).map(([cat, s]) => {
+        const pct = Math.round((s.correct / s.total) * 100);
+        const barColor = pct >= 60 ? 'bg-emerald-500' : 'bg-rose-500';
+        return `
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="truncate">
+                <span class="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400 mr-1.5">${cat === 'graphs' ? 'BONUS' : cat}</span>
+                <span class="text-sm font-semibold text-slate-800 dark:text-slate-200">${s.name}</span>
+              </div>
+              <span class="text-xs font-bold text-slate-600 dark:text-slate-300 shrink-0">${s.correct}/${s.total}</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const errorsCount = state.questions.length - correctCount;
+      document.getElementById('filter-errors-count').textContent = errorsCount;
+      state.reviewFilter = errorsCount > 0 ? 'errors' : 'all';
+      updateFilterButtons();
+      renderReviewList();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateFilterButtons() {
+      document.querySelectorAll('.review-filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === state.reviewFilter;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('dark:bg-slate-700', active);
+        btn.classList.toggle('text-slate-900', active);
+        btn.classList.toggle('dark:text-white', active);
+        btn.classList.toggle('shadow-sm', active);
+        btn.classList.toggle('text-slate-600', !active);
+        btn.classList.toggle('dark:text-slate-400', !active);
+      });
+    }
+
+    document.querySelectorAll('.review-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.reviewFilter = btn.dataset.filter;
+        updateFilterButtons();
+        renderReviewList();
+      });
+    });
+
+    function renderReviewList() {
+      const list = document.getElementById('results-review-list');
+      const items = state.questions
+        .map((q, idx) => ({ q, idx, userAns: state.userAnswers[idx], isCorrect: isQuestionCorrect(q, state.userAnswers[idx]) }))
+        .filter(item => state.reviewFilter === 'all' || !item.isCorrect);
+
+      if (items.length === 0) {
+        list.innerHTML = `<div class="text-center py-8 text-emerald-600 dark:text-emerald-400 font-semibold">Ошибок нет! Идеальный результат! 🏆</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(({ q, idx, userAns, isCorrect }) => {
+        let userText = 'Нет ответа';
+        let correctText = '';
+        if (q.type === 'input') {
+          userText = (userAns !== null && userAns !== '') ? userAns : 'Нет ответа';
+          correctText = q.answer;
+        } else {
+          userText = userAns !== null ? q.options[userAns] : 'Нет ответа';
+          correctText = q.options[q.a];
+        }
+        return `
+          <div class="p-4 sm:p-5 rounded-xl border ${isCorrect ? 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/30 dark:bg-emerald-950/20' : 'border-rose-200 dark:border-rose-800/70 bg-rose-50/30 dark:bg-rose-950/20'} space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md text-xs font-bold ${isCorrect ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'}">#${idx + 1}</span>
+                <span class="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400">${q.cat === 'graphs' ? 'BONUS' : q.cat} — ${q.catName}</span>
+              </div>
+              <span class="text-xs font-bold ${isCorrect ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}">${isCorrect ? 'Верно' : 'Ошибка'}</span>
+            </div>
+            <div class="math-text font-semibold text-sm sm:text-base text-slate-900 dark:text-slate-100">${q.q}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+              <div class="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700/70">
+                <span class="text-slate-500 dark:text-slate-400 block text-xs mb-0.5">Твой ответ:</span>
+                <span class="font-semibold ${isCorrect ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${userText}</span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700/70">
+                <span class="text-slate-500 dark:text-slate-400 block text-xs mb-0.5">Правильный ответ:</span>
+                <span class="font-semibold text-emerald-700 dark:text-emerald-400">${correctText}</span>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
+              <span class="font-semibold text-slate-800 dark:text-slate-200">Объяснение:</span> ${q.exp}
+            </p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Кнопки на экране результатов
+    document.getElementById('btn-scroll-review').addEventListener('click', () => {
+      document.getElementById('review-section').scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('btn-retry-current').addEventListener('click', () => {
+      if (state.sessionKey === 'random') {
+        startSession('random', 'Случайный вариант', buildRandomVariant());
+      } else if (/^v[1-5]$/.test(state.sessionKey)) {
+        const num = parseInt(state.sessionKey.replace('v', ''), 10);
+        startSession(state.sessionKey, state.sessionTitle, buildFixedVariant(num));
+      } else {
+        const cat = state.sessionKey.replace('cat_', '');
+        startSession(state.sessionKey, state.sessionTitle, buildCategoryVariant(cat));
+      }
+    });
+    document.getElementById('btn-next-variant').addEventListener('click', (e) => {
+      const nextNum = parseInt(e.currentTarget.dataset.nextNum, 10);
+      startSession('v' + nextNum, `Вариант ${nextNum}`, buildFixedVariant(nextNum));
+    });
+    document.getElementById('btn-back-to-start').addEventListener('click', goHome);
+
+    // Инициализация
+    renderHome();
+  </script>
+</body>
+</html>
